@@ -1,730 +1,667 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mapa Conceptual: Tipos de Seres Vivos</title>
+    <title>Atlas de Seres Vivos — Mapa Conceptual Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-dark: #060d18;
+            --panel-bg: rgba(15, 23, 42, 0.82);
+            --border-subtle: rgba(148, 163, 184, 0.16);
         }
 
         body {
-            font-family: 'Comic Sans MS', cursive, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 15% 12%, #13312b 0%, #07111f 52%, #040811 100%);
+            color: #e2e8f0;
             min-height: 100vh;
-            overflow: hidden;
+            overflow-x: hidden;
         }
 
-        .container {
-            width: 100vw;
-            height: 100vh;
-            position: relative;
-            overflow: hidden;
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
         }
 
-        .header {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 15px;
-            text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            z-index: 1000;
-            position: relative;
+        .canvas-grid {
+            background-image:
+                radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+            background-size: 24px 24px;
         }
 
-        .header h1 {
-            color: #2d3748;
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
-
-        .controls {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: all 0.3s ease;
-            font-size: 14px;
-        }
-
-        .btn-expand {
-            background: #48bb78;
-            color: white;
-        }
-
-        .btn-collapse {
-            background: #ed8936;
-            color: white;
-        }
-
-        .btn-reset {
-            background: #667eea;
-            color: white;
-        }
-
-        .btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-
-        .map-container {
-            width: 100%;
-            height: calc(100vh - 120px);
-            position: relative;
-            overflow: auto;
-            background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
-        }
-
-        .concept-node {
+        .node-card {
             position: absolute;
-            min-width: 120px;
-            min-height: 80px;
-            border-radius: 15px;
-            padding: 12px;
-            cursor: move;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            border: 3px solid rgba(255,255,255,0.3);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
+            width: 172px;
+            border-radius: 18px;
+            padding: 12px 14px;
+            cursor: grab;
             user-select: none;
+            touch-action: none;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+            z-index: 10;
         }
 
-        .concept-node:hover {
-            transform: scale(1.05);
-            box-shadow: 0 6px 25px rgba(0,0,0,0.3);
+        .node-card:active {
+            cursor: grabbing;
         }
 
-        .concept-node.dragging {
-            z-index: 1000;
-            transform: rotate(5deg) scale(1.1);
+        .node-card.dragging {
+            z-index: 30;
+            transform: scale(1.04);
+            box-shadow: 0 22px 45px rgba(0, 0, 0, 0.55);
         }
 
-        /* Categorías de colores */
-        .reino {
-            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
-            color: white;
-            font-size: 18px;
-            font-weight: bold;
-            min-width: 150px;
-            min-height: 100px;
+        .node-selected {
+            box-shadow: 0 0 0 2px #34d399, 0 18px 36px rgba(16, 185, 129, 0.28);
         }
 
-        .animal {
-            background: linear-gradient(135deg, #4ecdc4, #44a08d);
-            color: white;
-        }
-
-        .planta {
-            background: linear-gradient(135deg, #95e1d3, #48bb78);
-            color: white;
-        }
-
-        .hongo {
-            background: linear-gradient(135deg, #fce38a, #f38ba8);
-            color: #2d3748;
-        }
-
-        .bacteria {
-            background: linear-gradient(135deg, #a8edea, #fed6e3);
-            color: #2d3748;
-        }
-
-        .protista {
-            background: linear-gradient(135deg, #d299c2, #fef9d7);
-            color: #2d3748;
-        }
-
-        .concept-icon {
-            font-size: 24px;
-            margin-bottom: 5px;
-        }
-
-        .concept-title {
-            font-weight: bold;
-            font-size: 14px;
-            margin-bottom: 3px;
-        }
-
-        .concept-subtitle {
-            font-size: 11px;
-            opacity: 0.9;
-        }
-
-        .connection-line {
-            position: absolute;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.6);
-            transform-origin: left center;
-            z-index: 1;
-            border-radius: 2px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-        }
-
-        .expand-btn {
-            position: absolute;
-            top: -8px;
-            right: -8px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            color: white;
-            border: none;
-            cursor: pointer;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s ease;
-        }
-
-        .expand-btn:hover {
-            background: #5a67d8;
-            transform: scale(1.1);
-        }
-
-        .collapsed {
-            opacity: 0.3;
-            transform: scale(0.8);
-            pointer-events: none;
-        }
-
-        .note-popup {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 10px;
-            padding: 15px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-            max-width: 250px;
-            z-index: 2000;
-            border: 2px solid #667eea;
-        }
-
-        .note-popup h3 {
-            color: #2d3748;
-            margin-bottom: 8px;
-            font-size: 16px;
-        }
-
-        .note-popup p {
-            color: #4a5568;
-            font-size: 13px;
-            line-height: 1.4;
-        }
-
-        .close-note {
-            position: absolute;
-            top: 5px;
-            right: 8px;
-            background: none;
-            border: none;
-            font-size: 16px;
-            cursor: pointer;
-            color: #666;
-        }
-
-        .legend {
-            position: absolute;
-            top: 140px;
-            left: 20px;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            z-index: 100;
-        }
-
-        .legend h3 {
-            color: #2d3748;
-            margin-bottom: 10px;
-            font-size: 14px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            margin-bottom: 5px;
-            font-size: 12px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 15px;
-            border-radius: 3px;
-            margin-right: 8px;
-        }
-
-        @media (max-width: 768px) {
-            .concept-node {
-                min-width: 100px;
-                min-height: 70px;
-                padding: 8px;
-            }
-            
-            .concept-icon {
-                font-size: 20px;
-            }
-            
-            .concept-title {
-                font-size: 12px;
-            }
-            
-            .concept-subtitle {
-                font-size: 10px;
-            }
-        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
     </style>
-<style type="text/css">
-.grande { font-size: 60px; }
-</style>
-<script>
-// Escribir aqui el código Javascript
-</script>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🌍 Mapa Conceptual: Tipos de Seres Vivos</h1>
-            <div class="controls">
-                <button class="btn btn-expand" onclick="expandAll()">📖 Expandir Todo</button>
-                <button class="btn btn-collapse" onclick="collapseAll()">📚 Contraer Todo</button>
-                <button class="btn btn-reset" onclick="resetPositions()">🔄 Reorganizar</button>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
+    <!-- Barra superior -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/20 border border-emerald-400/35 flex items-center justify-center text-xl">
+                    🧬
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Atlas de Seres Vivos</h1>
+                    <p class="text-xs text-slate-400">Mapa conceptual interactivo, taxonomía comparada y evaluación</p>
+                </div>
             </div>
+
+            <nav class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800" aria-label="Modos del atlas">
+                <button id="tab-map" onclick="switchMode('map')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-400 text-slate-950 transition">
+                    Mapa
+                </button>
+                <button id="tab-table" onclick="switchMode('table')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition">
+                    Taxonomía
+                </button>
+                <button id="tab-quiz" onclick="switchMode('quiz')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition">
+                    Quiz
+                </button>
+            </nav>
         </div>
+    </header>
 
-        <div class="legend">
-            <h3>🎨 Leyenda de Colores</h3>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #ff6b6b, #ee5a52);"></div>
-                <span>Reinos Principales</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #4ecdc4, #44a08d);"></div>
-                <span>Reino Animal</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #95e1d3, #48bb78);"></div>
-                <span>Reino Vegetal</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #fce38a, #f38ba8);"></div>
-                <span>Reino Fungi</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #a8edea, #fed6e3);"></div>
-                <span>Reino Bacteria</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: linear-gradient(135deg, #d299c2, #fef9d7);"></div>
-                <span>Reino Protista</span>
-            </div>
-        </div>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <!-- MODO 1: MAPA CONCEPTUAL -->
+        <section id="view-map" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Lienzo -->
+            <div class="lg:col-span-8 glass-panel rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-semibold text-white">Clasificación Biológica Interactiva</h2>
+                        <p class="text-xs text-slate-400">Arrastra los nodos para reorganizar · Haz clic para inspeccionar</p>
+                    </div>
 
-        <div class="map-container" id="mapContainer">
-            <!-- Nodo principal -->
-            <div class="concept-node reino" id="seres-vivos" style="left: 50%; top: 50px; transform: translateX(-50%);">
-                <div class="concept-icon">🌍</div>
-                <div class="concept-title">SERES VIVOS</div>
-                <div class="concept-subtitle">Todos los organismos</div>
-                <button class="expand-btn" onclick="toggleSection('main')">−</button>
-            </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="expandAllNodes()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold transition">
+                            Expandir todo
+                        </button>
+                        <button onclick="collapseSubgroups()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
+                            Contraer ramas
+                        </button>
+                        <button onclick="resetLayout()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
+                            Reorganizar
+                        </button>
+                    </div>
+                </div>
 
-            <!-- Reino Animal -->
-            <div class="concept-node animal" id="animales" style="left: 0px; top: 198.350006px; transform: none;">
-                <div class="concept-icon">🐾</div>
-                <div class="concept-title">ANIMALES</div>
-                <div class="concept-subtitle">Se mueven y comen</div>
-                <button class="expand-btn" onclick="toggleSection('animal')">−</button>
+                <!-- Filtros por dominio/grupo -->
+                <div id="filter-bar" class="flex flex-wrap gap-1.5 text-xs"></div>
+
+                <div class="relative w-full h-[560px] rounded-2xl border border-slate-800/90 bg-slate-950/80 canvas-grid overflow-auto" id="map-viewport">
+                    <div id="map-canvas" class="relative min-w-[920px] h-[556px]">
+                        <svg id="edges-svg" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></svg>
+                        <div id="nodes-layer" class="relative w-full h-full"></div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Subgrupos de animales -->
-            <div class="concept-node animal" id="vertebrados" style="left: 5%; top: 350px;">
-                <div class="concept-icon">🦴</div>
-                <div class="concept-title">VERTEBRADOS</div>
-                <div class="concept-subtitle">Con columna</div>
+            <!-- Panel lateral: Ficha científica + Leyenda -->
+            <div class="lg:col-span-4 space-y-5">
+                <article class="glass-panel rounded-3xl p-6 shadow-2xl border-emerald-500/20">
+                    <div class="flex items-center gap-3.5">
+                        <div id="detail-emoji" class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-3xl">🌍</div>
+                        <div>
+                            <span id="detail-domain" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                                Dominio celular
+                            </span>
+                            <h3 id="detail-title" class="text-2xl font-bold text-white mt-1">Seres Vivos</h3>
+                        </div>
+                    </div>
+
+                    <p id="detail-summary" class="mt-4 text-sm text-slate-300 leading-relaxed"></p>
+
+                    <div id="detail-specs" class="mt-4 grid grid-cols-2 gap-2.5 text-xs"></div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-800">
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Ejemplos representativos</h4>
+                        <div id="detail-examples" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </article>
+
+                <div class="glass-panel rounded-3xl p-5 space-y-2.5 text-xs">
+                    <h4 class="text-sm font-semibold text-white">Leyenda de grupos</h4>
+                    <div class="grid grid-cols-2 gap-2 text-slate-300">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-400"></span>Raíz / Eukarya</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-400"></span>Animalia</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-lime-400"></span>Plantae</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400"></span>Fungi</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-sky-400"></span>Bacteria</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-violet-400"></span>Protista</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODO 2: TABLA TAXONÓMICA -->
+        <section id="view-table" class="hidden glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Cuadro Comparativo de Reinos y Grupos</h2>
+                <p class="text-sm text-slate-300 mt-1">Contraste rápido de organización celular, nutrición, pared celular y movilidad.</p>
             </div>
 
-            <div class="concept-node animal" id="invertebrados" style="left: 16.993744px; top: 513.350006px; transform: none;">
-                <div class="concept-icon">🐛</div>
-                <div class="concept-title">INVERTEBRADOS</div>
-                <div class="concept-subtitle">Sin columna</div>
+            <div class="overflow-x-auto rounded-2xl border border-slate-800">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-900/95 text-slate-300 text-xs uppercase tracking-wider">
+                        <tr>
+                            <th class="px-4 py-3.5">Grupo</th>
+                            <th class="px-4 py-3.5">Tipo celular</th>
+                            <th class="px-4 py-3.5">Nutrición</th>
+                            <th class="px-4 py-3.5">Pared celular</th>
+                            <th class="px-4 py-3.5">Ejemplos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taxonomy-tbody" class="divide-y divide-slate-800/80 bg-slate-950/50 text-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MODO 3: QUIZ -->
+        <section id="view-quiz" class="hidden max-w-3xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Evaluación de Biología</h2>
+                    <p id="quiz-progress" class="text-sm text-slate-400 mt-0.5">Pregunta 1 de 5</p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-semibold text-sm">
+                    Puntuación: <span id="quiz-score">0</span>
+                </div>
             </div>
 
-            <!-- Reino Vegetal -->
-            <div class="concept-node planta" id="plantas" style="left: 50%; top: 200px; transform: translateX(-50%);">
-                <div class="concept-icon">🌱</div>
-                <div class="concept-title">PLANTAS</div>
-                <div class="concept-subtitle">Hacen fotosíntesis</div>
-                <button class="expand-btn" onclick="toggleSection('planta')">+</button>
-            </div>
+            <div id="quiz-container" class="space-y-4"></div>
 
-            <!-- Subgrupos de plantas -->
-            <div class="concept-node planta collapsed" id="con-flores" style="left: 40%; top: 350px;">
-                <div class="concept-icon">🌸</div>
-                <div class="concept-title">CON FLORES</div>
-                <div class="concept-subtitle">Angiospermas</div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+                <button id="quiz-next-btn" onclick="nextQuiz()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-sm transition">
+                    Siguiente pregunta
+                </button>
+                <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition ml-auto">
+                    Reiniciar quiz
+                </button>
             </div>
-
-            <div class="concept-node planta collapsed" id="sin-flores" style="left: 60%; top: 350px;">
-                <div class="concept-icon">🌲</div>
-                <div class="concept-title">SIN FLORES</div>
-                <div class="concept-subtitle">Gimnospermas</div>
-            </div>
-
-            <!-- Reino Fungi -->
-            <div class="concept-node hongo" id="hongos" style="left: 80%; top: 200px;">
-                <div class="concept-icon">🍄</div>
-                <div class="concept-title">HONGOS</div>
-                <div class="concept-subtitle">Descomponen materia</div>
-                <button class="expand-btn" onclick="toggleSection('hongo')">+</button>
-            </div>
-
-            <!-- Subgrupos de hongos -->
-            <div class="concept-node hongo collapsed" id="setas" style="left: 70%; top: 350px;">
-                <div class="concept-icon">🍄</div>
-                <div class="concept-title">SETAS</div>
-                <div class="concept-subtitle">Visibles</div>
-            </div>
-
-            <div class="concept-node hongo collapsed" id="levaduras" style="left: 90%; top: 350px;">
-                <div class="concept-icon">🔬</div>
-                <div class="concept-title">LEVADURAS</div>
-                <div class="concept-subtitle">Microscópicas</div>
-            </div>
-
-            <!-- Reino Bacteria -->
-            <div class="concept-node bacteria" id="bacterias" style="left: 25%; top: 450px;">
-                <div class="concept-icon">🦠</div>
-                <div class="concept-title">BACTERIAS</div>
-                <div class="concept-subtitle">Una sola célula</div>
-                <button class="expand-btn" onclick="toggleSection('bacteria')">+</button>
-            </div>
-
-            <!-- Reino Protista -->
-            <div class="concept-node protista" id="protistas" style="left: 75%; top: 450px;">
-                <div class="concept-icon">🔬</div>
-                <div class="concept-title">PROTISTAS</div>
-                <div class="concept-subtitle">Diversos y únicos</div>
-                <button class="expand-btn" onclick="toggleSection('protista')">+</button>
-            </div>
-        <div class="connection-line" style="width: 390.550905px; left: 425.5px; top: 103px; transform: rotate(157.67672deg);"></div><div class="connection-line" style="width: 150.000098px; left: 425.5px; top: 103px; transform: rotate(89.934349deg);"></div><div class="connection-line" style="width: 358.754372px; left: 425.5px; top: 103px; transform: rotate(24.715534deg);"></div><div class="connection-line" style="width: 428.173519px; left: 425.5px; top: 103px; transform: rotate(110.900607deg);"></div><div class="connection-line" style="width: 484.141056px; left: 425.5px; top: 103px; transform: rotate(55.710901deg);"></div><div class="connection-line" style="width: 158.379643px; left: 64.21875px; top: 251.34375px; transform: rotate(73.245531deg);"></div><div class="connection-line" style="width: 316.388551px; left: 64.21875px; top: 251.34375px; transform: rotate(84.630089deg);"></div></div>
-    </div>
+        </section>
+    </main>
 
     <script>
-        let isDragging = false;
-        let currentElement = null;
-        let offset = { x: 0, y: 0 };
-        let connections = [];
-        let sectionStates = {
-            main: true,
-            animal: false,
-            planta: false,
-            hongo: false,
-            bacteria: false,
-            protista: false
-        };
-
-        // Datos de notas para cada concepto
-        const conceptNotes = {
-            'seres-vivos': {
-                title: '🌍 Seres Vivos',
-                content: 'Los seres vivos son todos los organismos que nacen, crecen, se reproducen y mueren. Se clasifican en diferentes reinos según sus características.'
+        const NODES = {
+            root: {
+                id: "root", parent: null, group: "root", emoji: "🌍",
+                title: "Seres Vivos", subtitle: "Homeostasis y evolución",
+                domain: "Biosfera", cellType: "Procariota y eucariota", nutrition: "Autótrofa / Heterótrofa",
+                wall: "Variable", mobility: "Variable",
+                summary: "Sistemas biológicos capaces de metabolizar energía, responder a estímulos, crecer, reproducirse y adaptarse.",
+                examples: ["Bacterias", "Hongos", "Plantas", "Animales"],
+                x: 374, y: 24, accent: "from-emerald-500/25 to-teal-500/15 border-emerald-400/50 text-emerald-200"
             },
-            'animales': {
-                title: '🐾 Reino Animal',
-                content: 'Los animales se mueven, respiran, comen otros seres vivos y tienen sistemas nerviosos. Pueden tener huesos (vertebrados) o no tenerlos (invertebrados).'
+            animal: {
+                id: "animal", parent: "root", group: "animal", emoji: "🐾",
+                title: "Reino Animal", subtitle: "Pluricelular heterótrofo",
+                domain: "Eukarya", cellType: "Eucariota (sin pared)", nutrition: "Heterótrofa por ingestión",
+                wall: "Ausente", mobility: "Alta (tejido muscular)",
+                summary: "Organismos pluricelulares sin pared celular, con desarrollo embrionario y, en la mayoría, sistemas nervioso y muscular.",
+                examples: ["Mamíferos", "Aves", "Insectos", "Cefalópodos"],
+                x: 90, y: 170, accent: "from-rose-500/25 to-pink-500/15 border-rose-400/50 text-rose-200"
             },
-            'plantas': {
-                title: '🌱 Reino Vegetal',
-                content: 'Las plantas fabrican su propio alimento usando la luz del sol (fotosíntesis). Tienen raíces, tallos y hojas. Algunas tienen flores y otras no.'
+            plant: {
+                id: "plant", parent: "root", group: "plant", emoji: "🌱",
+                title: "Reino Plantae", subtitle: "Fotosíntesis oxigénica",
+                domain: "Eukarya", cellType: "Eucariota con cloroplastos", nutrition: "Autótrofa fotosintética",
+                wall: "Celulosa", mobility: "Sésil (crecimiento orientado)",
+                summary: "Eucariontes fotosintéticos con pared de celulosa y tejidos especializados en transporte de agua y nutrientes.",
+                examples: ["Encinas", "Pinos", "Helechos", "Musgos"],
+                x: 280, y: 170, accent: "from-lime-500/25 to-emerald-500/15 border-lime-400/50 text-lime-200"
             },
-            'hongos': {
-                title: '🍄 Reino Fungi',
-                content: 'Los hongos no son plantas ni animales. Se alimentan descomponiendo materia orgánica. Incluyen setas, mohos y levaduras.'
+            fungi: {
+                id: "fungi", parent: "root", group: "fungi", emoji: "🍄",
+                title: "Reino Fungi", subtitle: "Absorción saprófita",
+                domain: "Eukarya", cellType: "Eucariota (hifas/levaduras)", nutrition: "Heterótrofa por absorción",
+                wall: "Quitina", mobility: "Sésil / micelio",
+                summary: "Descomponedores clave de ecosistemas y simbiontes (micorrizas, líquenes) con pared celular rica en quitina.",
+                examples: ["Champiñones", "Levadura de cerveza", "Penicillium"],
+                x: 470, y: 170, accent: "from-amber-500/25 to-orange-500/15 border-amber-400/50 text-amber-200"
             },
-            'bacterias': {
-                title: '🦠 Reino Bacteria',
-                content: 'Las bacterias son organismos muy pequeños formados por una sola célula. Algunas son útiles y otras pueden causar enfermedades.'
+            bacteria: {
+                id: "bacteria", parent: "root", group: "bacteria", emoji: "🦠",
+                title: "Dominio Bacteria", subtitle: "Unicelular procariota",
+                domain: "Bacteria", cellType: "Procariota (sin núcleo)", nutrition: "Autótrofa / Heterótrofa",
+                wall: "Peptidoglucano", mobility: "Flagelos / deslizamiento",
+                summary: "Microorganismos procariotas con enorme diversidad metabólica, esenciales en ciclos biogeoquímicos y microbiota.",
+                examples: ["Lactobacillus", "Rhizobium", "Cianobacterias"],
+                x: 660, y: 170, accent: "from-sky-500/25 to-cyan-500/15 border-sky-400/50 text-sky-200"
             },
-            'protistas': {
-                title: '🔬 Reino Protista',
-                content: 'Los protistas son organismos diversos que no encajan en otros reinos. Incluyen algas y protozoos. Muchos viven en el agua.'
+            protista: {
+                id: "protista", parent: "root", group: "protista", emoji: "🔬",
+                title: "Protistas (parafiletico)", subtitle: "Eucariontes diversos",
+                domain: "Eukarya", cellType: "Eucariota (mayoría unicelular)", nutrition: "Mixta / Fotosintética / Depredadora",
+                wall: "Variable (sílice, celulosa o nula)", mobility: "Cilios, flagelos, pseudópodos",
+                summary: "Agrupación didáctica de eucariontes no clasificados como plantas, hongos o animales estrictos (algas unicelulares, protozoos).",
+                examples: ["Diatomeas", "Paramecios", "Amebas"],
+                x: 740, y: 340, accent: "from-violet-500/25 to-purple-500/15 border-violet-400/50 text-violet-200"
+            },
+            vertebrates: {
+                id: "vertebrates", parent: "animal", group: "animal", emoji: "🦴",
+                title: "Vertebrados", subtitle: "Columna vertebral",
+                domain: "Chordata", cellType: "Eucariota pluricelular", nutrition: "Heterótrofa",
+                wall: "Ausente", mobility: "Alta",
+                summary: "Subfilo con endoesqueleto articulado y cráneo protector del encéfalo.",
+                examples: ["Peces", "Anfibios", "Reptiles", "Mamíferos"],
+                x: 24, y: 355, accent: "from-rose-500/20 to-slate-900/60 border-rose-400/40 text-rose-100"
+            },
+            invertebrates: {
+                id: "invertebrates", parent: "animal", group: "animal", emoji: "🦋",
+                title: "Invertebrados", subtitle: "Sin columna vertebral",
+                domain: "Animalia", cellType: "Eucariota pluricelular", nutrition: "Heterótrofa",
+                wall: "Ausente", mobility: "Variable",
+                summary: "Representan más del 95% de las especies animales conocidas; incluyen artrópodos, moluscos y cnidarios.",
+                examples: ["Abejas", "Pulpos", "Medusas", "Lombrices"],
+                x: 204, y: 355, accent: "from-rose-500/20 to-slate-900/60 border-rose-400/40 text-rose-100"
+            },
+            angiosperms: {
+                id: "angiosperms", parent: "plant", group: "plant", emoji: "🌸",
+                title: "Angiospermas", subtitle: "Flores y frutos",
+                domain: "Spermatophyta", cellType: "Eucariota vascular", nutrition: "Autótrofa",
+                wall: "Celulosa", mobility: "Sésil",
+                summary: "Plantas con flores y semillas protegidas en frutos; dominan la flora terrestre moderna.",
+                examples: ["Olivo", "Trigo", "Rosal"],
+                x: 344, y: 355, accent: "from-lime-500/20 to-slate-900/60 border-lime-400/40 text-lime-100"
+            },
+            gymnosperms: {
+                id: "gymnosperms", parent: "plant", group: "plant", emoji: "🌲",
+                title: "Gimnospermas", subtitle: "Semillas desnudas",
+                domain: "Spermatophyta", cellType: "Eucariota vascular", nutrition: "Autótrofa",
+                wall: "Celulosa", mobility: "Sésil",
+                summary: "Plantas leñosas con conos o estróbilos y semillas sin ovario cerrado.",
+                examples: ["Pino carrasco", "Abeto", "Ciprés"],
+                x: 522, y: 355, accent: "from-lime-500/20 to-slate-900/60 border-lime-400/40 text-lime-100"
             }
         };
 
-        // Inicializar conexiones
-        function initializeConnections() {
-            connections = [
-                { from: 'seres-vivos', to: 'animales' },
-                { from: 'seres-vivos', to: 'plantas' },
-                { from: 'seres-vivos', to: 'hongos' },
-                { from: 'seres-vivos', to: 'bacterias' },
-                { from: 'seres-vivos', to: 'protistas' },
-                { from: 'animales', to: 'vertebrados' },
-                { from: 'animales', to: 'invertebrados' },
-                { from: 'plantas', to: 'con-flores' },
-                { from: 'plantas', to: 'sin-flores' },
-                { from: 'hongos', to: 'setas' },
-                { from: 'hongos', to: 'levaduras' }
-            ];
-            drawConnections();
+        const state = {
+            selectedId: "root",
+            filter: "all",
+            collapsed: new Set(),
+            draggingId: null,
+            dragOffset: { x: 0, y: 0 }
+        };
+
+        const FILTERS = [
+            { id: "all", label: "Todos" },
+            { id: "animal", label: "Animal" },
+            { id: "plant", label: "Plantas" },
+            { id: "fungi", label: "Fungi" },
+            { id: "bacteria", label: "Bacteria" },
+            { id: "protista", label: "Protista" }
+        ];
+
+        function initFilters() {
+            document.getElementById("filter-bar").innerHTML = FILTERS.map(f => `
+                <button onclick="setFilter('${f.id}')" data-filter="${f.id}"
+                    class="filter-btn px-3 py-1 rounded-full border text-xs font-medium transition ${
+                        state.filter === f.id
+                            ? "bg-emerald-400/20 border-emerald-400 text-emerald-200 font-semibold"
+                            : "bg-slate-900/80 border-slate-700 text-slate-300 hover:bg-slate-800"
+                    }">
+                    ${f.label}
+                </button>
+            `).join("");
         }
 
-        // Dibujar conexiones
-        function drawConnections() {
-            // Remover líneas existentes
-            document.querySelectorAll('.connection-line').forEach(line => line.remove());
-
-            connections.forEach(conn => {
-                const fromEl = document.getElementById(conn.from);
-                const toEl = document.getElementById(conn.to);
-                
-                if (fromEl && toEl && !toEl.classList.contains('collapsed')) {
-                    const fromRect = fromEl.getBoundingClientRect();
-                    const toRect = toEl.getBoundingClientRect();
-                    const container = document.getElementById('mapContainer').getBoundingClientRect();
-
-                    const fromX = fromRect.left + fromRect.width / 2 - container.left;
-                    const fromY = fromRect.top + fromRect.height / 2 - container.top;
-                    const toX = toRect.left + toRect.width / 2 - container.left;
-                    const toY = toRect.top + toRect.height / 2 - container.top;
-
-                    const line = document.createElement('div');
-                    line.className = 'connection-line';
-                    
-                    const length = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2));
-                    const angle = Math.atan2(toY - fromY, toX - fromX) * 180 / Math.PI;
-
-                    line.style.width = length + 'px';
-                    line.style.left = fromX + 'px';
-                    line.style.top = fromY + 'px';
-                    line.style.transform = `rotate(${angle}deg)`;
-
-                    document.getElementById('mapContainer').appendChild(line);
-                }
-            });
+        function setFilter(filterId) {
+            state.filter = filterId;
+            initFilters();
+            renderNodes();
+            renderEdges();
         }
 
-        // Funcionalidad de arrastrar
-        document.addEventListener('mousedown', startDrag);
-        document.addEventListener('mousemove', drag);
-        document.addEventListener('mouseup', endDrag);
-        document.addEventListener('touchstart', startDrag);
-        document.addEventListener('touchmove', drag);
-        document.addEventListener('touchend', endDrag);
+        function hasChildren(id) {
+            return Object.values(NODES).some(n => n.parent === id);
+        }
 
-        function startDrag(e) {
-            const target = e.target.closest('.concept-node');
-            if (target && !e.target.classList.contains('expand-btn')) {
-                isDragging = true;
-                currentElement = target;
-                currentElement.classList.add('dragging');
-                
-                const rect = currentElement.getBoundingClientRect();
-                const clientX = e.clientX || e.touches[0].clientX;
-                const clientY = e.clientY || e.touches[0].clientY;
-                
-                offset.x = clientX - rect.left;
-                offset.y = clientY - rect.top;
-                
-                e.preventDefault();
+        function isHiddenByCollapse(node) {
+            let cur = node.parent;
+            while (cur) {
+                if (state.collapsed.has(cur)) return true;
+                cur = NODES[cur]?.parent;
             }
+            return false;
         }
 
-        function drag(e) {
-            if (isDragging && currentElement) {
-                const clientX = e.clientX || e.touches[0].clientX;
-                const clientY = e.clientY || e.touches[0].clientY;
-                const container = document.getElementById('mapContainer');
-                const containerRect = container.getBoundingClientRect();
-                
-                const newX = clientX - containerRect.left - offset.x;
-                const newY = clientY - containerRect.top - offset.y;
-                
-                currentElement.style.left = Math.max(0, Math.min(newX, container.clientWidth - currentElement.offsetWidth)) + 'px';
-                currentElement.style.top = Math.max(0, Math.min(newY, container.clientHeight - currentElement.offsetHeight)) + 'px';
-                currentElement.style.transform = 'none';
-                
-                drawConnections();
-                e.preventDefault();
-            }
-        }
+        function renderNodes() {
+            const layer = document.getElementById("nodes-layer");
+            layer.innerHTML = "";
 
-        function endDrag(e) {
-            if (isDragging && currentElement) {
-                currentElement.classList.remove('dragging');
-                isDragging = false;
-                currentElement = null;
-            }
-        }
+            Object.values(NODES).forEach(node => {
+                if (isHiddenByCollapse(node)) return;
+                const dimmed = state.filter !== "all" && node.group !== "root" && node.group !== state.filter;
+                const el = document.createElement("div");
+                el.id = `node-${node.id}`;
+                el.className = `node-card glass-panel bg-gradient-to-br ${node.accent} ${
+                    state.selectedId === node.id ? "node-selected" : ""
+                } ${dimmed ? "opacity-30" : "opacity-100"}`;
+                el.style.left = `${node.x}px`;
+                el.style.top = `${node.y}px`;
 
-        // Mostrar notas al hacer clic
-        document.addEventListener('click', function(e) {
-            const node = e.target.closest('.concept-node');
-            if (node && !e.target.classList.contains('expand-btn') && !isDragging) {
-                showNote(node.id, e.clientX, e.clientY);
-            }
-        });
+                const canToggle = hasChildren(node.id);
+                const isCollapsed = state.collapsed.has(node.id);
 
-        function showNote(conceptId, x, y) {
-            // Remover nota existente
-            const existingNote = document.querySelector('.note-popup');
-            if (existingNote) existingNote.remove();
-
-            const noteData = conceptNotes[conceptId];
-            if (noteData) {
-                const note = document.createElement('div');
-                note.className = 'note-popup';
-                note.innerHTML = `
-                    <button class="close-note" onclick="this.parentElement.remove()">×</button>
-                    <h3>${noteData.title}</h3>
-                    <p>${noteData.content}</p>
+                el.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">${node.emoji}</span>
+                            <div>
+                                <div class="text-sm font-bold text-white leading-tight">${node.title}</div>
+                                <div class="text-[11px] text-slate-300/90">${node.subtitle}</div>
+                            </div>
+                        </div>
+                        ${canToggle ? `
+                            <button type="button" data-toggle="${node.id}"
+                                class="w-5 h-5 rounded-full bg-slate-950/70 hover:bg-slate-900 border border-white/20 text-xs font-bold text-white flex items-center justify-center shrink-0">
+                                ${isCollapsed ? "+" : "−"}
+                            </button>
+                        ` : ""}
+                    </div>
                 `;
-                
-                note.style.left = Math.min(x, window.innerWidth - 270) + 'px';
-                note.style.top = Math.min(y, window.innerHeight - 150) + 'px';
-                
-                document.body.appendChild(note);
-                
-                // Auto-cerrar después de 5 segundos
-                setTimeout(() => {
-                    if (note.parentElement) note.remove();
-                }, 5000);
-            }
-        }
 
-        // Funciones de control
-        function toggleSection(section) {
-            sectionStates[section] = !sectionStates[section];
-            
-            const selectors = {
-                animal: ['.animal:not(#animales)'],
-                planta: ['.planta:not(#plantas)'],
-                hongo: ['.hongo:not(#hongos)'],
-                bacteria: ['.bacteria:not(#bacterias)'],
-                protista: ['.protista:not(#protistas)']
-            };
-
-            if (selectors[section]) {
-                selectors[section].forEach(selector => {
-                    document.querySelectorAll(selector).forEach(el => {
-                        if (sectionStates[section]) {
-                            el.classList.remove('collapsed');
-                        } else {
-                            el.classList.add('collapsed');
-                        }
-                    });
+                el.addEventListener("pointerdown", (e) => {
+                    if (e.target.dataset.toggle) {
+                        e.stopPropagation();
+                        toggleCollapse(e.target.dataset.toggle);
+                        return;
+                    }
+                    state.draggingId = node.id;
+                    const canvasRect = document.getElementById("map-canvas").getBoundingClientRect();
+                    state.dragOffset.x = e.clientX - canvasRect.left - node.x;
+                    state.dragOffset.y = e.clientY - canvasRect.top - node.y;
+                    el.classList.add("dragging");
+                    el.setPointerCapture(e.pointerId);
+                    selectNode(node.id);
                 });
+
+                el.addEventListener("pointermove", (e) => {
+                    if (state.draggingId !== node.id) return;
+                    const canvasRect = document.getElementById("map-canvas").getBoundingClientRect();
+                    node.x = Math.max(8, Math.min(canvasRect.width - 180, e.clientX - canvasRect.left - state.dragOffset.x));
+                    node.y = Math.max(8, Math.min(canvasRect.height - 90, e.clientY - canvasRect.top - state.dragOffset.y));
+                    el.style.left = `${node.x}px`;
+                    el.style.top = `${node.y}px`;
+                    renderEdges();
+                });
+
+                const finishDrag = (e) => {
+                    if (state.draggingId === node.id) {
+                        state.draggingId = null;
+                        el.classList.remove("dragging");
+                        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+                    }
+                };
+                el.addEventListener("pointerup", finishDrag);
+                el.addEventListener("pointercancel", finishDrag);
+
+                layer.appendChild(el);
+            });
+        }
+
+        function renderEdges() {
+            const svg = document.getElementById("edges-svg");
+            const lines = [];
+
+            Object.values(NODES).forEach(node => {
+                if (!node.parent || isHiddenByCollapse(node)) return;
+                const parent = NODES[node.parent];
+                if (!parent) return;
+
+                const x1 = parent.x + 86;
+                const y1 = parent.y + 62;
+                const x2 = node.x + 86;
+                const y2 = node.y + 6;
+                const midY = (y1 + y2) / 2;
+
+                const active = state.filter === "all" || node.group === state.filter || parent.group === "root";
+                lines.push(`<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}"
+                    fill="none" stroke="${active ? "rgba(52, 211, 153, 0.55)" : "rgba(148, 163, 184, 0.16)"}"
+                    stroke-width="2.2" />`);
+            });
+
+            svg.innerHTML = lines.join("");
+        }
+
+        function toggleCollapse(id) {
+            if (state.collapsed.has(id)) state.collapsed.delete(id);
+            else state.collapsed.add(id);
+            renderNodes();
+            renderEdges();
+        }
+
+        function expandAllNodes() {
+            state.collapsed.clear();
+            renderNodes();
+            renderEdges();
+        }
+
+        function collapseSubgroups() {
+            state.collapsed.add("animal");
+            state.collapsed.add("plant");
+            renderNodes();
+            renderEdges();
+        }
+
+        function resetLayout() {
+            const defaults = {
+                root: [374, 24], animal: [90, 170], plant: [280, 170], fungi: [470, 170],
+                bacteria: [660, 170], protista: [740, 340], vertebrates: [24, 355],
+                invertebrates: [204, 355], angiosperms: [344, 355], gymnosperms: [522, 355]
+            };
+            Object.entries(defaults).forEach(([id, [x, y]]) => {
+                NODES[id].x = x;
+                NODES[id].y = y;
+            });
+            state.collapsed.clear();
+            renderNodes();
+            renderEdges();
+        }
+
+        function selectNode(id) {
+            state.selectedId = id;
+            const n = NODES[id];
+            if (!n) return;
+
+            document.querySelectorAll(".node-card").forEach(el => {
+                el.classList.toggle("node-selected", el.id === `node-${id}`);
+            });
+
+            document.getElementById("detail-emoji").textContent = n.emoji;
+            document.getElementById("detail-domain").textContent = n.domain;
+            document.getElementById("detail-title").textContent = n.title;
+            document.getElementById("detail-summary").textContent = n.summary;
+            document.getElementById("detail-specs").innerHTML = [
+                ["Célula", n.cellType],
+                ["Nutrición", n.nutrition],
+                ["Pared celular", n.wall],
+                ["Movilidad", n.mobility]
+            ].map(([k, v]) => `
+                <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+                    <p class="text-[11px] text-slate-400">${k}</p>
+                    <p class="font-semibold text-slate-100 mt-0.5">${v}</p>
+                </div>
+            `).join("");
+
+            document.getElementById("detail-examples").innerHTML = n.examples
+                .map(ex => `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">${ex}</span>`)
+                .join("");
+        }
+
+        function renderTaxonomyTable() {
+            const rows = ["animal", "plant", "fungi", "bacteria", "protista"].map(k => {
+                const n = NODES[k];
+                return `
+                    <tr>
+                        <td class="px-4 py-3.5 font-semibold text-white">${n.emoji} ${n.title}</td>
+                        <td class="px-4 py-3.5 text-slate-300">${n.cellType}</td>
+                        <td class="px-4 py-3.5 text-slate-300">${n.nutrition}</td>
+                        <td class="px-4 py-3.5 text-slate-300">${n.wall}</td>
+                        <td class="px-4 py-3.5 text-slate-300">${n.examples.join(", ")}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("taxonomy-tbody").innerHTML = rows.join("");
+        }
+
+        function switchMode(mode) {
+            ["map", "table", "quiz"].forEach(m => {
+                document.getElementById(`view-${m}`).classList.toggle("hidden", m !== mode);
+                const tab = document.getElementById(`tab-${m}`);
+                tab.className = m === mode
+                    ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-400 text-slate-950 transition"
+                    : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition";
+            });
+            if (mode === "table") renderTaxonomyTable();
+        }
+
+        const QUIZ = [
+            {
+                q: "¿Qué componente caracteriza principalmente a la pared celular de los hongos?",
+                options: ["Celulosa", "Quitina", "Peptidoglucano", "Sílice"],
+                answer: 1,
+                explain: "La quitina es el polímero estructural típico de la pared celular fúngica."
+            },
+            {
+                q: "¿Qué grupo carece de núcleo celular delimitado por membrana?",
+                options: ["Plantae", "Fungi", "Bacteria", "Protista"],
+                answer: 2,
+                explain: "Las bacterias son organismos procariotas."
+            },
+            {
+                q: "¿Qué plantas producen flores y semillas protegidas en frutos?",
+                options: ["Gimnospermas", "Angiospermas", "Briófitos", "Helechos"],
+                answer: 1,
+                explain: "Las angiospermas desarrollan flores y frutos."
+            },
+            {
+                q: "¿Cómo obtienen nutrientes los animales?",
+                options: ["Fotosíntesis", "Heterótrofa por ingestión", "Quimiosíntesis", "Absorción saprófita"],
+                answer: 1,
+                explain: "Los animales ingieren materia orgánica y la digieren internamente."
+            },
+            {
+                q: "¿Por qué se describe a «Protista» como grupo parafiletico en biología moderna?",
+                options: ["Porque todos son procariotas", "Porque no incluye a todos los descendientes de su ancestro común", "Porque no tienen ADN", "Porque solo viven en desiertos"],
+                answer: 1,
+                explain: "Los eucariontes fotosintéticos, animales y hongos emergieron de ramas eucariotas."
+            }
+        ];
+
+        let qIdx = 0, qScore = 0, qDone = false;
+
+        function renderQuiz() {
+            const item = QUIZ[qIdx];
+            document.getElementById("quiz-progress").textContent = `Pregunta ${qIdx + 1} de ${QUIZ.length}`;
+            document.getElementById("quiz-score").textContent = qScore;
+            document.getElementById("quiz-next-btn").classList.add("hidden");
+            qDone = false;
+
+            document.getElementById("quiz-container").innerHTML = `
+                <h3 class="text-lg font-semibold text-white">${item.q}</h3>
+                <div class="grid gap-2.5">
+                    ${item.options.map((opt, i) => `
+                        <button onclick="answerQuiz(${i})" id="qopt-${i}"
+                            class="text-left px-4 py-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200 transition">
+                            ${opt}
+                        </button>
+                    `).join("")}
+                </div>
+                <p id="qfeedback" class="text-sm text-slate-300 min-h-[1.25rem]"></p>
+            `;
+        }
+
+        function answerQuiz(i) {
+            if (qDone) return;
+            qDone = true;
+            const item = QUIZ[qIdx];
+            const fb = document.getElementById("qfeedback");
+
+            item.options.forEach((_, idx) => {
+                const btn = document.getElementById(`qopt-${idx}`);
+                if (idx === item.answer) {
+                    btn.className = "text-left px-4 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-sm text-emerald-200 font-semibold";
+                } else if (idx === i) {
+                    btn.className = "text-left px-4 py-3 rounded-2xl bg-rose-500/20 border border-rose-400 text-sm text-rose-200";
+                }
+            });
+
+            if (i === item.answer) {
+                qScore++;
+                document.getElementById("quiz-score").textContent = qScore;
+                fb.innerHTML = `<span class="text-emerald-300 font-semibold">¡Correcto!</span> ${item.explain}`;
+            } else {
+                fb.innerHTML = `<span class="text-rose-300 font-semibold">Repaso:</span> ${item.explain}`;
             }
 
-            // Actualizar botón
-            const button = event.target;
-            button.textContent = sectionStates[section] ? '−' : '+';
-            
-            setTimeout(drawConnections, 300);
+            const btn = document.getElementById("quiz-next-btn");
+            btn.textContent = qIdx < QUIZ.length - 1 ? "Siguiente pregunta" : "Ver resultado";
+            btn.classList.remove("hidden");
         }
 
-        function expandAll() {
-            Object.keys(sectionStates).forEach(section => {
-                if (section !== 'main') {
-                    sectionStates[section] = true;
-                }
-            });
-            
-            document.querySelectorAll('.concept-node').forEach(node => {
-                node.classList.remove('collapsed');
-            });
-            
-            document.querySelectorAll('.expand-btn').forEach(btn => {
-                btn.textContent = '−';
-            });
-            
-            setTimeout(drawConnections, 300);
+        function nextQuiz() {
+            if (qIdx < QUIZ.length - 1) {
+                qIdx++;
+                renderQuiz();
+            } else {
+                document.getElementById("quiz-container").innerHTML = `
+                    <div class="text-center py-6 space-y-2">
+                        <div class="text-5xl">🧬</div>
+                        <h3 class="text-2xl font-bold text-white">Puntuación final: ${qScore} / ${QUIZ.length}</h3>
+                        <p class="text-sm text-slate-300">Consulta la pestaña Taxonomía para comparar pared celular y nutrición.</p>
+                    </div>
+                `;
+                document.getElementById("quiz-next-btn").classList.add("hidden");
+            }
         }
 
-        function collapseAll() {
-            Object.keys(sectionStates).forEach(section => {
-                if (section !== 'main') {
-                    sectionStates[section] = false;
-                }
-            });
-            
-            document.querySelectorAll('.concept-node:not(.reino)').forEach(node => {
-                if (!['animales', 'plantas', 'hongos', 'bacterias', 'protistas'].includes(node.id)) {
-                    node.classList.add('collapsed');
-                }
-            });
-            
-            document.querySelectorAll('.expand-btn').forEach(btn => {
-                if (btn.textContent === '−') {
-                    btn.textContent = '+';
-                }
-            });
-            
-            setTimeout(drawConnections, 300);
+        function resetQuiz() {
+            qIdx = 0;
+            qScore = 0;
+            renderQuiz();
         }
 
-        function resetPositions() {
-            const positions = {
-                'seres-vivos': { left: '50%', top: '50px', transform: 'translateX(-50%)' },
-                'animales': { left: '20%', top: '200px', transform: 'none' },
-                'plantas': { left: '50%', top: '200px', transform: 'translateX(-50%)' },
-                'hongos': { left: '80%', top: '200px', transform: 'none' },
-                'vertebrados': { left: '5%', top: '350px', transform: 'none' },
-                'invertebrados': { left: '35%', top: '350px', transform: 'none' },
-                'con-flores': { left: '40%', top: '350px', transform: 'none' },
-                'sin-flores': { left: '60%', top: '350px', transform: 'none' },
-                'setas': { left: '70%', top: '350px', transform: 'none' },
-                'levaduras': { left: '90%', top: '350px', transform: 'none' },
-                'bacterias': { left: '25%', top: '450px', transform: 'none' },
-                'protistas': { left: '75%', top: '450px', transform: 'none' }
-            };
-
-            Object.keys(positions).forEach(id => {
-                const element = document.getElementById(id);
-                if (element) {
-                    const pos = positions[id];
-                    element.style.left = pos.left;
-                    element.style.top = pos.top;
-                    element.style.transform = pos.transform;
-                }
-            });
-
-            setTimeout(drawConnections, 100);
-        }
-
-        // Inicializar al cargar
-        window.addEventListener('load', function() {
-            initializeConnections();
-            
-            // Redraw connections on window resize
-            window.addEventListener('resize', function() {
-                setTimeout(drawConnections, 100);
-            });
-        });
-
-        // Redraw connections periodically to handle any layout changes
-        setInterval(drawConnections, 2000);
+        initFilters();
+        renderNodes();
+        renderEdges();
+        selectNode("root");
+        renderQuiz();
     </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9663af87a52bf9df',t:'MTc1MzY5ODQ2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border: medium; visibility: hidden;"></iframe>
-
-
-<div class="note-popup" style="left: 60px; top: 335px;">
-                    <button class="close-note" onclick="this.parentElement.remove()">×</button>
-                    <h3>🐾 Reino Animal</h3>
-                    <p>Los animales se mueven, respiran, comen otros seres vivos y tienen sistemas nerviosos. Pueden tener huesos (vertebrados) o no tenerlos (invertebrados).</p>
-                </div></body></html>
+</body>
+</html>
